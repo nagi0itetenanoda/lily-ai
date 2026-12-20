@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4efff">
+<link rel="manifest" href="manifest.json">
+<title>リリー</title>
+<style>
+:root{color-scheme:light;--bg:#f7f4fc;--panel:#fff;--ink:#302a3d;--muted:#827b90;--accent:#9277d8;--line:#ebe5f4}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f7f3ff,#edf6ff);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:var(--ink);min-height:100vh}
+.app{max-width:720px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:18px 4px 14px;border-bottom:1px solid var(--line)}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e7dcff,#d9efff);font-size:28px}
+h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.status{margin-left:auto;font-size:11px;color:#56836c;background:#eaf7ef;padding:6px 9px;border-radius:20px}
+main{flex:1;overflow:auto;padding:18px 2px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:12px 14px;border-radius:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-top-left-radius:5px}
+.user{align-self:flex-end;background:#9277d8;color:white;border-top-right-radius:5px}
+.note{font-size:11px;color:var(--muted);text-align:center;padding:4px 8px}
+.composer{background:#fff;border:1px solid var(--line);border-radius:20px;padding:10px;display:flex;gap:8px;align-items:flex-end;box-shadow:0 6px 24px #4b3c6610}
+textarea{border:0;outline:0;resize:none;flex:1;min-height:42px;max-height:120px;font:inherit;padding:10px;background:transparent;color:var(--ink)}
+button{border:0;border-radius:14px;padding:11px 14px;background:var(--accent);color:#fff;font-weight:600;font-size:14px}
+button.secondary{background:#eee9f8;color:#55476e}
+.tools{display:flex;gap:8px;padding:9px 2px 14px}.tools button{flex:1}
+footer{text-align:center;color:var(--muted);font-size:10px;padding:4px 0 10px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="avatar">🌸</div><div><h1>リリー</h1><p>自然体で人間らしい会話パートナー</p></div><div class="status">試作版</div></header>
+<main id="chat" aria-live="polite">
+<div class="msg bot">こんにちは！リリーだよ。ここから少しずつ一緒に育てていこうね。</div>
+<div class="note">この試作版は画面と会話履歴の保存を確認するためのものです。AI本体はまだ接続されていません。</div>
+</main>
+<div class="composer"><textarea id="input" rows="1" placeholder="リリーに話しかけてね…" aria-label="メッセージ"></textarea><button id="send">送信</button></div>
+<div class="tools"><button class="secondary" id="voice">🎙 音声入力</button><button class="secondary" id="clear">履歴を消去</button></div>
+<footer>会話履歴はこのブラウザ内に保存されます。</footer>
+</div>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('input');
+function add(text,who,save=true){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);if(save){const a=JSON.parse(localStorage.getItem('lily_history')||'[]');a.push({text,who});localStorage.setItem('lily_history',JSON.stringify(a));}chat.scrollTop=chat.scrollHeight;}
+try{const a=JSON.parse(localStorage.getItem('lily_history')||'[]');for(const m of a)add(m.text,m.who,false)}catch(e){}
+function send(){const s=input.value.trim();if(!s)return;add(s,'user');input.value='';add('メッセージを受け取ったよ。今は画面の試作段階だから、まだAIとして返答する機能は入っていないんだ。次の開発段階で端末内AIを接続するね。','bot');}
+document.getElementById('send').addEventListener('click',send);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+document.getElementById('clear').addEventListener('click',()=>{localStorage.removeItem('lily_history');chat.innerHTML='<div class="msg bot">履歴を消去したよ。またお話ししようね。</div>';});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+document.getElementById('voice').addEventListener('click',()=>{if(!SR){alert('このSafari環境では音声入力機能を利用できない場合があります。');return;}const r=new SR();r.lang='ja-JP';r.onresult=e=>{input.value=e.results[0][0].transcript};r.onerror=()=>alert('音声入力を開始できませんでした。');r.start();});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
